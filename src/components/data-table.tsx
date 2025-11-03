@@ -11,12 +11,9 @@ import {
 } from '@tanstack/react-table'
 import {
   Search,
-  Building2,
-  UserCog,
-  Clock3,
-  CalendarClock,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Filter
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -28,10 +25,15 @@ import { Switch } from "@/components/ui/switch"
 interface Client {
   raisonSociale: string
   forme: string
-  comptable: string
+  comptable: string[]
   cloture: string
-  declarationIS: string
+  déclarationIS: string
   plaquette: string
+  échéanceInterne: string
+  validationEC: string
+  liasse: string
+  paiementIS: string
+  guideRevision: string
 }
 
 interface DataTableProps {
@@ -61,10 +63,10 @@ export function DataTable({ columns, data }: DataTableProps) {
 
   return (
     <div className="space-y-4">
-      {/* 🔍 Barre de recherche + filtres + switch */}
+      {/* Barre de recherche + filtres + switch */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Filtres + recherche */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Recherche */}
           <div className="relative w-[220px]">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
@@ -77,8 +79,8 @@ export function DataTable({ columns, data }: DataTableProps) {
           </div>
 
           {/* Forme */}
-          <div className="relative w-[160px]">
-            <Building2 className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+          <div className="relative">
+            <Filter className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
             <Select
               onValueChange={(val) => setFilters(f => ({ ...f, forme: val }))}
               value={filters.forme}
@@ -95,8 +97,8 @@ export function DataTable({ columns, data }: DataTableProps) {
           </div>
 
           {/* Comptable */}
-          <div className="relative w-[160px]">
-            <UserCog className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+          <div className="relative">
+            <Filter className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
             <Select
               onValueChange={(val) => setFilters(f => ({ ...f, comptable: val }))}
               value={filters.comptable}
@@ -114,8 +116,8 @@ export function DataTable({ columns, data }: DataTableProps) {
           </div>
 
           {/* Fréquence */}
-          <div className="relative w-[160px]">
-            <Clock3 className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+          <div className="relative">
+            <Filter className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
             <Select
               onValueChange={(val) => setFilters(f => ({ ...f, frequence: val }))}
               value={filters.frequence}
@@ -132,8 +134,8 @@ export function DataTable({ columns, data }: DataTableProps) {
           </div>
 
           {/* Échéance */}
-          <div className="relative w-[160px]">
-            <CalendarClock className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+          <div className="relative">
+            <Filter className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
             <Select
               onValueChange={(val) => setFilters(f => ({ ...f, echeance: val }))}
               value={filters.echeance}
@@ -163,7 +165,7 @@ export function DataTable({ columns, data }: DataTableProps) {
         </div>
       </div>
 
-      {/* 📋 Tableau */}
+      {/* Tableau */}
       <div className="rounded-lg border bg-white shadow-sm overflow-x-auto">
         <Table>
           <TableHeader>
@@ -199,32 +201,82 @@ export function DataTable({ columns, data }: DataTableProps) {
         </Table>
       </div>
 
-      {/* 📄 Pagination */}
-      <div className="flex justify-between items-center pt-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-          className="flex items-center gap-1"
-        >
-          <ChevronLeft className="w-4 h-4" /> Précédent
-        </Button>
+      {/* Pagination */}
+      {/* 📄 Pagination améliorée */}
+      <div className="flex flex-wrap justify-between items-center pt-3 text-sm text-gray-700">
+        {/* Gauche — éléments par page */}
+        <div className="flex items-center gap-2">
+          <span>Afficher</span>
+          <Select
+            value={String(table.getState().pagination.pageSize)}
+            onValueChange={(value) => table.setPageSize(Number(value))}
+          >
+            <SelectTrigger className="w-[70px] h-8 text-sm">
+              <SelectValue placeholder="25" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="25">25</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+            </SelectContent>
+          </Select>
+          <span>éléments par page</span>
+        </div>
 
-        <span className="text-sm">
-          Page {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
-        </span>
+        {/* Droite — info + pagination */}
+        <div className="flex items-center gap-3">
+          {/* Infos de page */}
+          <span>
+            {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1}–
+            {Math.min(
+              (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
+              data.length
+            )}{" "}
+            sur {data.length}
+          </span>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-          className="flex items-center gap-1"
-        >
-          Suivant <ChevronRight className="w-4 h-4" />
-        </Button>
+          {/* Boutons de pagination */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0 border-gray-300"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+
+            {Array.from({ length: table.getPageCount() }, (_, i) => (
+              <Button
+                key={i}
+                variant="outline"
+                size="sm"
+                onClick={() => table.setPageIndex(i)}
+                className={`h-8 w-8 p-0 border border-gray-300 text-sm
+            ${table.getState().pagination.pageIndex === i
+                    ? 'bg-green-600 text-white border-green-600'
+                    : 'hover:bg-gray-100'}
+          `}
+              >
+                {i + 1}
+              </Button>
+            ))}
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0 border-gray-300"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       </div>
+
     </div>
   )
 }
